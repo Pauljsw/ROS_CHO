@@ -1,0 +1,15 @@
+<launch>
+
+<node name="dynamicTFG" pkg="managegoal" type="dynamicTF" output="screen"/>
+
+  <!-- Include the other launch file -->
+  <include file="$(find apt_robot)/launch/bridge_insepction.launch" />
+
+  <!-- Run the automationoperation node -->
+  <node name="automationoperation_node" pkg="ros1_controller" type="automationoperation_node" />
+  
+   <!-- Run the map_filter node with area_size set to 10.0 -->
+  <!-- node name="mapfilter" pkg="detect_and_pointcloud" type="mapfilter" output="screen"-->
+    <!--param name="area_size" value="30.0" -->
+  <!--/node-->
+</launch>

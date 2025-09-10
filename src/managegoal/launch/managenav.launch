@@ -1,0 +1,11 @@
+<launch>
+
+  <!-- Include the other launch file -->
+  <include file="$(find explore_lite)/launch/explore_costmap.launch" />
+
+  <!-- Run the desired node -->
+  <node name="managegoal" pkg="managegoal" type="managegoal" output="screen" />
+
+</launch>
+
+

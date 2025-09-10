@@ -1,0 +1,13 @@
+<launch>
+    <!-- Launch the globalnav.launch -->
+    <include file="/home/aim/catkin_ws1/src/managegoal/launch/globalnav.launch" />
+
+    <!-- Launch the localnav.launch -->
+    <include file="/home/aim/catkin_ws1/src/managegoal/launch/localnav.launch" />
+
+    <!-- Launch the managenav.launch -->
+    <include file="/home/aim/catkin_ws1/src/managegoal/launch/managenav.launch" />
+    
+
+</launch>
+

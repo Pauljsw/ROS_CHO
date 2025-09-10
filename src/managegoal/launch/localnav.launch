@@ -1,0 +1,11 @@
+<launch>
+  <!-- Launch local_navigation.py -->
+
+  <!-- Launch local_navigation.py -->
+  <node name="localcppnav" pkg="managegoal" type="localcpp" output="screen"/>
+
+
+
+
+
+</launch>

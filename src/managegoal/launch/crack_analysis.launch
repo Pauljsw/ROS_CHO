@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Crack Analysis Pipeline Launch File -->
+  
+  <!-- Arguments -->
+  <arg name="config_file" default="$(find managegoal)/config/crack_analysis_config.yaml"/>
+  <arg name="camera_namespace" default="camera_FR"/>
+  <arg name="save_data" default="false"/>
+  <arg name="visualize" default="true"/>
+  <arg name="debug" default="false"/>
+  
+  <!-- Load configuration -->
+  <rosparam file="$(arg config_file)" command="load" ns="crack_analysis"/>
+  
+  <!-- Camera driver (assuming Azure Kinect) -->
+  <group if="$(arg save_data)">
+    <include file="$(find azure_kinect_ros_driver)/launch/driver.launch">
+      <arg name="rgb_camera_info" value="/$(arg camera_namespace)/rgb/camera_info"/>
+      <arg name="rgb_image_raw" value="/$(arg camera_namespace)/color/image_raw"/>
+      <arg name="depth_camera_info" value="/$(arg camera_namespace)/depth/camera_info"/>
+      <arg name="depth_image_raw" value="/$(arg camera_namespace)/depth/image_raw"/>
+      <arg name="point_cloud" value="/$(arg camera_namespace)/points2"/>
+    </include>
+  </group>
+  
+  <!-- Static TF for camera optical frame -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="camera_optical_frame_publisher"
+        args="0 0 0 -1.57079632679 0 -1.57079632679 camera_link camera_optical_frame"/>
+  
+  <!-- YOLO Crack Detection Node (Python) -->
+  <node name="yolo_crack_detector_node" pkg="managegoal" type="yolo_crack_detector_node.py" output="screen">
+    <param name="config_file" value="$(arg config_file)"/>
+    <param name="model_path" value="$(find managegoal)/models/best.pt"/>
+    <param name="confidence_threshold" value="0.3"/>
+    <param name="device" value="cuda"/>
+    <param name="min_crack_area" value="100"/>
+    <param name="publish_debug_images" value="$(arg debug)"/>
+    
+    <!-- Remap topics -->
+    <remap from="/camera_FR/color/image_raw" to="/$(arg camera_namespace)/color/image_raw"/>
+  </node>
+  
+  <!-- Crack Analyzer Node (C++) -->
+  <node name="crack_analyzer_node" pkg="managegoal" type="crack_analyzer_node" output="screen">
+    <param name="config_file" value="$(arg config_file)"/>
+    <param name="depth_scale" value="1000.0"/>
+    <param name="max_depth" value="10.0"/>
+    <param name="min_depth" value="0.1"/>
+    <param name="outlier_neighbors" value="20"/>
+    <param name="outlier_std_ratio" value="2.0"/>
+    <param name="min_crack_area" value="100.0"/>
+    <param name="output_dir" value="/tmp/crack_analysis"/>
+    <param name="save_pointclouds" value="true"/>
+    <param name="save_aligned_images" value="false"/>
+    
+    <!-- Remap topics -->
+    <remap from="/camera_FR/color/image_raw" to="/$(arg camera_namespace)/color/image_raw"/>
+    <remap from="/camera_FR/depth/image_raw" to="/$(arg camera_namespace)/depth/image_raw"/>
+    <remap from="/camera_FR/rgb/camera_info" to="/$(arg camera_namespace)/rgb/camera_info"/>
+    <remap from="/camera_FR/depth/camera_info" to="/$(arg camera_namespace)/depth/camera_info"/>
+  </node>
+  
+  <!-- Image Saver Node (if saving data) -->
+  <group if="$(arg save_data)">
+    <node name="camera_image_saver_node" pkg="managegoal" type="camera_image_saver.py" output="screen">
+      <param name="camera_name" value="FR"/>
+      <param name="save_interval" value="0.5"/>
+      <remap from="/camera_FR/color/image_raw" to="/$(arg camera_namespace)/color/image_raw"/>
+      <remap from="/camera_FR/depth/image_raw" to="/$(arg camera_namespace)/depth/image_raw"/>
+    </node>
+  </group>
+  
+  <!-- Visualization nodes -->
+  <group if="$(arg visualize)">
+    <!-- RViz for point cloud visualization -->
+    <node name="rviz" pkg="rviz" type="rviz" 
+          args="-d $(find managegoal)/config/crack_analysis.rviz"/>
+    
+    <!-- Image view for crack detection results -->
+    <node name="crack_detection_viewer" pkg="image_view" type="image_view">
+      <remap from="image" to="/yolo_crack_detector/debug_image"/>
+    </node>
+    
+    <!-- Point cloud viewer -->
+    <node name="crack_pointcloud_viewer" pkg="rviz" type="rviz"
+          args="-d $(find managegoal)/config/pointcloud_viewer.rviz"/>
+  </group>
+  
+  <!-- Debug nodes (only if debug is true) -->
+  <group if="$(arg debug)">
+    <!-- Topic monitor -->
+    <node name="topic_monitor" pkg="rostopic" type="rostopic" 
+          args="hz /yolo_crack_detector/crack_mask"/>
+    
+    <!-- Performance monitor -->
+    <node name="performance_monitor" pkg="managegoal" type="performance_monitor.py" output="screen"/>
+    
+    <!-- Additional debug image viewers -->
+    <node name="detection_result_viewer" pkg="image_view" type="image_view">
+      <remap from="image" to="/yolo_crack_detector/detection_result"/>
+    </node>
+    
+    <node name="aligned_rgb_viewer" pkg="image_view" type="image_view">
+      <remap from="image" to="/crack_analyzer/aligned_rgb"/>
+    </node>
+  </group>
+  
+  <!-- Offline processing mode (for batch processing of saved data) -->
+  <group unless="$(arg save_data)">
+    <!-- Bag file player (configure path in config file) -->
+    <node name="bag_player" pkg="rosbag" type="play"
+          args="--clock --loop $(find managegoal)/data/sample_data.bag"/>
+    
+    <!-- Use sim time for consistent playback -->
+    <param name="/use_sim_time" value="true"/>
+  </group>
+  
+  <!-- Data logging and analysis -->
+  <node name="crack_data_logger" pkg="managegoal" type="crack_data_logger.py" output="screen">
+    <param name="log_file" value="/tmp/crack_analysis_log.json"/>
+    <param name="save_statistics" value="true"/>
+  </node>
+  
+  <!-- Optional: Auto-save results periodically -->
+  <node name="result_saver" pkg="managegoal" type="result_saver.py" output="screen">
+    <param name="save_interval" value="30.0"/>  <!-- Save every 30 seconds -->
+    <param name="output_dir" value="/tmp/crack_results"/>
+  </node>
+  
+</launch>

@@ -1,0 +1,168 @@
+# =============================================================================
+# 균열 분석 파이프라인 통합 설정 파일
+# =============================================================================
+
+# 프로젝트 기본 정보
+project:
+  name: "crack_analysis_pipeline"
+  version: "1.0.0"
+  description: "YOLO-based crack detection and point cloud analysis"
+
+# 입력 데이터 경로
+input:
+  # Bag 파일 (Camera info 추출용)
+  bag_file: "/home/sungwoo/ros_bridge_seunghun/2025-09-09-13-53-13.bag"
+  
+  # RGB-D 이미지 디렉토리
+  rgb_directory: "/home/sungwoo/ros_bridge_seunghun/RGBDresult0826_03/FR/rgb"
+  depth_directory: "/home/sungwoo/ros_bridge_seunghun/RGBDresult0826_03/FR/depth"
+  
+  # 이미지 파일 확장자
+  image_extension: "*.png"
+
+# 출력 디렉토리 설정
+output:
+  # 기본 출력 루트 (사용자 홈 기준)
+  base_directory: "/home/sungwoo"
+  
+  # 세부 출력 디렉토리들
+  camera_calibration: "camera_calibration_data"
+  aligned_images: "aligned_images" 
+  crack_analysis_results: "aligned_images" 
+  
+  # 세부 결과 폴더들 (crack_analysis_results 하위)
+  subdirectories:
+    crack_detections: "crack_detections"
+    crack_pointclouds: "crack_pointclouds"
+    visualizations: "visualizations"
+    aligned_rgb: "aligned_rgb"
+    aligned_depth: "aligned_depth"
+
+# YOLO 모델 설정
+yolo:
+  # 모델 파일 경로 (프로젝트 루트 기준)
+  model_path: "best.pt"
+  
+  # 추론 설정
+  confidence_threshold: 0.3
+  device: "cuda"  # "cuda" 또는 "cpu"
+  image_size: 640
+  
+  # 클래스 설정
+  target_classes: ["crack"]
+  
+  # 배치 처리 설정
+  batch_size: 1
+  verbose: false
+
+# 카메라 설정
+camera:
+  # 타겟 해상도 (RGB 카메라 기준)
+  target_resolution:
+    width: 1920
+    height: 1080
+  
+  # 기본 카메라 파라미터 (실제 calibration으로 덮어씌워짐)
+  default_intrinsics:
+    fx: 912.0
+    fy: 912.0
+    cx: 960.0
+    cy: 540.0
+  
+  # Depth 이미지 처리 설정
+  depth_processing:
+    scale_factor: 1000.0  # mm to m 변환
+    max_depth: 10.0       # 최대 유효 거리 (m)
+    min_depth: 0.1        # 최소 유효 거리 (m)
+
+# Point Cloud 처리 설정
+pointcloud:
+  # 노이즈 제거 설정
+  statistical_outlier_removal:
+    enabled: true
+    nb_neighbors: 20
+    std_ratio: 2.0
+  
+  # 파일 포맷 설정
+  output_format: "ply"  # "ply", "pcd", "xyz"
+  save_colors: true
+  
+  # 좌표계 설정
+  coordinate_frame: "camera_optical_frame"
+
+# 이미지 정렬 설정  
+alignment:
+  # 리샘플링 방법
+  interpolation_method: "linear"  # "linear", "nearest", "cubic"
+  
+  # 빈 픽셀 처리
+  fill_holes: true
+  max_hole_size: 10  # 픽셀 단위
+
+# 균열 분석 설정
+crack_analysis:
+  # 최소 균열 영역 크기 (픽셀)
+  min_crack_area: 100
+  
+  # 최대 균열 폭 (mm)
+  max_crack_width: 50.0
+  
+  # 균열 폭 측정 샘플링 포인트 수
+  sampling_points: 10
+  
+  # 균열 마스크 후처리
+  morphology:
+    enabled: true
+    kernel_size: 3
+    operation: "close"  # "open", "close", "erode", "dilate"
+
+# 시각화 설정
+visualization:
+  # 마스크 오버레이 설정
+  overlay_alpha: 0.3
+  crack_color: [0, 255, 255]  # BGR 형식 (노란색)
+  colormap: "JET"  # OpenCV 컬러맵
+  
+  # 이미지 저장 설정
+  save_intermediate_results: true
+  image_quality: 95  # JPEG 품질 (1-100)
+
+# 처리 설정
+processing:
+  # 멀티프로세싱 설정
+  use_multiprocessing: false
+  num_workers: 4
+  
+  # 메모리 관리
+  max_images_in_memory: 10
+  
+  # 디버그 설정
+  debug_mode: false
+  save_debug_images: false
+
+# ROS 토픽 설정 (향후 확장용)
+ros_topics:
+  rgb_camera_info: "/camera_FR/rgb/camera_info"
+  depth_camera_info: "/camera_FR/depth/camera_info"
+  rgb_image: "/camera_FR/color/image_raw"
+  depth_image: "/camera_FR/depth/image_raw"
+
+# 로그 설정
+logging:
+  level: "INFO"  # "DEBUG", "INFO", "WARNING", "ERROR"
+  save_logs: true
+  log_file: "crack_analysis.log"
+
+# 파일명 패턴 설정
+filename_patterns:
+  # 입력 파일 패턴
+  rgb_pattern: "rgb_*.png"
+  depth_pattern: "depth_*.png"
+  
+  # 출력 파일 패턴
+  aligned_rgb_prefix: "aligned_rgb_"
+  aligned_depth_prefix: "aligned_depth_"
+  crack_mask_prefix: "crack_mask_"
+  visualization_prefix: "crack_detection_"
+  pointcloud_prefix: "crack_pointcloud_"
+  metadata_prefix: "metadata_"

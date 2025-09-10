@@ -1,0 +1,104 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(managegoal)
+
+# Compile as C++11, which is necessary for modern C++ features
+#add_compile_options(-std=c++11)
+
+# Find catkin and all necessary package dependencies for your node
+find_package(catkin REQUIRED COMPONENTS
+  roscpp
+  rospy
+  std_msgs
+  actionlib
+  actionlib_msgs
+  move_base_msgs
+  geometry_msgs
+  tf
+  angles
+rospy
+  message_generation
+  PCL
+  pcl_ros
+)
+
+# 메시지 파일 등록
+add_message_files(
+  FILES
+  operation_cmd.msg
+)
+
+# 1. 모든 srv 파일들을 하나의 블록으로 통합하여 등록
+add_service_files(
+  FILES
+  alldone.srv
+  alldone_2.srv
+  NeedMoreInfo.srv
+  remember.srv
+  tryloop.srv
+  localtryloop.srv
+  pause_explore.srv
+)
+
+# 2. 메시지/서비스 파일로부터 C++ 헤더 등을 생성 (add_service_files 호출 이후)
+generate_messages(
+  DEPENDENCIES
+  std_msgs
+  geometry_msgs
+)
+
+# Declare dependencies for other packages that might depend on this one
+catkin_package(
+#  INCLUDE_DIRS include
+#  LIBRARIES managegoal
+  CATKIN_DEPENDS 
+    roscpp 
+    std_msgs 
+    actionlib 
+    move_base_msgs
+#  DEPENDS system_lib
+)
+
+include_directories(
+  include
+  ${catkin_INCLUDE_DIRS}
+  ${PCL_INCLUDE_DIRS}
+)
+
+# Declare the C++ executable node
+# It will be built from the managegoal.cpp file in the src folder
+add_executable(managegoal src/managegoal.cpp)
+
+# Specify libraries to link your executable target against
+target_link_libraries(managegoal
+  ${catkin_LIBRARIES}
+)
+
+# DynamicTF 노드 빌드 설정
+add_executable(dynamicTF src/dynamicTF.cpp)
+target_link_libraries(dynamicTF ${catkin_LIBRARIES})
+add_dependencies(dynamicTF ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+
+# Declare the C++ executable node
+# It will be built from the pc2_to_grid.cpp file in the src folder
+add_executable(pc2_to_grid src/pc2_to_grid.cpp)
+
+# Specify libraries to link your executable target against
+target_link_libraries(pc2_to_grid
+  ${catkin_LIBRARIES}
+)
+
+catkin_install_python(PROGRAMS
+  scripts/camera_image_saver.py
+  scripts/save_camera_info.py
+  scripts/rgbd_to_pointcloud.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+# Declare the C++ executable node
+# It will be built from the localcpp.cpp file in the src folder
+add_executable(localcpp src/localcpp.cpp)
+
+# Specify libraries to link your executable target against
+target_link_libraries(localcpp
+  ${catkin_LIBRARIES}
+)

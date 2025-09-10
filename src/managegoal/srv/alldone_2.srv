@@ -1,0 +1,6 @@
+# File: your_package_name/srv/AllDone_2.srv
+
+bool done
+---
+bool success
+string message

@@ -1,0 +1,5 @@
+# NeedMoreInfo.srv
+bool input
+---
+bool success
+

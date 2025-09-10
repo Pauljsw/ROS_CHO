@@ -1,0 +1,6 @@
+# pause_explore.srv	
+geometry_msgs/Point pose
+bool flag
+---
+bool success
+
